@@ -14,7 +14,7 @@ namespace ViscaCameraPlugin
 {
 	public class ViscaCameraDevice : EssentialsBridgeableDevice, ICommunicationMonitor, IRoutingSource,
 		IHasCameraOff, IHasCameraPtzControl, IHasCameraFocusControl, ICameraCapabilities,
-		IHasPowerControlWithFeedback, IHasCameraPresets
+		IHasPowerControlWithFeedback, IHasCameraPresets, IHasCameraPrivacy
 	{
 
 		public bool CanPan { get; private set; }
