@@ -37,8 +37,8 @@
 
 
 	<ItemGroup>
-		<PackageReference Include="Crestron.SimplSharp.SDK.ProgramLibrary" Version="2.21.128" />
-		<PackageReference Include="PepperDashEssentials" Version="3.0.0-feat-device-capability-interfaces.2">
+		<PackageReference Include="Crestron.SimplSharp.SDK.ProgramLibrary" Version="2.21.274" />
+		<PackageReference Include="PepperDashEssentials" Version="3.4.0">
 			<ExcludeAssets>runtime</ExcludeAssets>
 		</PackageReference>
 	</ItemGroup>
