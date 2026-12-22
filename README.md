@@ -79,6 +79,12 @@ Udp
 }
 ```
 <!-- END Config Example -->
+### Presets and Privacy
+
+- A preset number within the `presets` list is a position in that list (1 is the first). Any other number is the camera's own preset number, so presets nobody picks from a list do not have to be in it.
+- `PrivacyOnPreset` is recalled when privacy turns on and `PrivacyOffPreset` when it turns off. Both are numbered as above, so with four or more presets in the list, 4 means the fourth of them.
+- `PrivacyUsesPower` (default `false`) is for a camera whose power command is its privacy mode, such as Crestron 1 Beyond cameras: off, it turns away and stops its picture, and on, it returns to where it was. Privacy then uses that instead of the two presets. The camera is awake only when it is both powered on and not private, and a preset recalled while it is waking is sent once it has.
+
 <!-- START Supported Types -->
 
 <!-- END Supported Types -->

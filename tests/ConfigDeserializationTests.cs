@@ -35,6 +35,7 @@ public class ConfigDeserializationTests
     [InlineData("ViscaCameraConfig", "FocusSpeed")]
     [InlineData("ViscaCameraConfig", "PrivacyOnPreset")]
     [InlineData("ViscaCameraConfig", "PrivacyOffPreset")]
+    [InlineData("ViscaCameraConfig", "PrivacyUsesPower")]
     [InlineData("ViscaCameraConfig", "pollTimeMs")]
     [InlineData("ViscaCameraConfig", "presets")]
     public void Config_Property_Has_JsonPropertyAttribute(string className, string jsonName)

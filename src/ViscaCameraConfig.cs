@@ -30,6 +30,14 @@ namespace ViscaCameraPlugin
 		[JsonProperty("PrivacyOffPreset")]
 		public uint PrivacyOffPreset { get; set; }
 
+		/// <summary>
+		/// Set for a camera whose power command is its privacy mode, as on Crestron 1 Beyond
+		/// cameras: off, it turns away and stops its picture, and on, it returns to where it was.
+		/// Privacy then uses that instead of PrivacyOnPreset and PrivacyOffPreset.
+		/// </summary>
+		[JsonProperty("PrivacyUsesPower")]
+		public bool PrivacyUsesPower { get; set; }
+
 		[JsonProperty("pollTimeMs")]
 		public int PollTimeMs { get; set; }
 

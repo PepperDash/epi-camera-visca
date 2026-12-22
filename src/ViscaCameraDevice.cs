@@ -150,6 +150,9 @@ namespace ViscaCameraPlugin
 		private readonly uint _privacyOnPreset;
 		private readonly uint _privacyOffPreset;
 
+		// Only for a camera whose power command is its privacy mode; null for any other
+		private readonly CameraStandby _standby;
+
 		public IntFeedback NumberOfPresetsFeedback { get; private set; }
 		public BoolFeedback PresetStoredFeedback { get; private set; }
 
@@ -238,6 +241,9 @@ namespace ViscaCameraPlugin
 
 			_privacyOnPreset = config.PrivacyOnPreset;
 			_privacyOffPreset = config.PrivacyOffPreset;
+
+			if (config.PrivacyUsesPower)
+				_standby = new CameraStandby(SendPower, SendPresetRecall, message => this.LogWarning(message));
 
 			if (config.Control.Method.ToString().ToLower() == "udp")
 			{
@@ -630,12 +636,14 @@ namespace ViscaCameraPlugin
 					{
 						CameraIsOff = false;
 						this.LogVerbose("power on");
+						_standby?.Reported(true);
 					}
 					// power off: [90][50][03]
 					else if (byteArray[2] == 0x03)
 					{
 						CameraIsOff = true;
 						this.LogVerbose("power off");
+						_standby?.Reported(false);
 					}
 					// focus auto:		0xy0, 0x50, 0x02, 0xFF	??? same as power on in document
 					// focus manual:	0xy0, 0x50, 0x03, 0xFF	??? same as power off in document
@@ -682,13 +690,19 @@ namespace ViscaCameraPlugin
 
 		public void CameraOn()
 		{
-			SendBytes(new byte[] { _address, 0x01, 0x04, 0x00, 0x02, 0xFF });
-			new CTimer(o => Poll(), null, 1000);
+			if (_standby != null) _standby.SetPower(true);
+			else SendPower(true);
 		}
 
 		public void CameraOff()
 		{
-			SendBytes(new byte[] { _address, 0x01, 0x04, 0x00, 0x03, 0xFF });
+			if (_standby != null) _standby.SetPower(false);
+			else SendPower(false);
+		}
+
+		private void SendPower(bool on)
+		{
+			SendBytes(new byte[] { _address, 0x01, 0x04, 0x00, (byte)(on ? 0x02 : 0x03), 0xFF });
 			new CTimer(o => Poll(), null, 1000);
 		}
 
@@ -793,13 +807,44 @@ namespace ViscaCameraPlugin
 			SendBytes(cmd);
 		}
 
-		public void PresetSelect(int preset)
+		/// <summary>
+		/// The camera's own number for a preset. A number within the configured preset list is a
+		/// position in that list; any other number is the camera's own already, so presets nobody
+		/// picks from a list (privacy, saved positions) do not have to be in it.
+		/// </summary>
+		private bool TryGetCameraPreset(int preset, out byte cameraPreset)
 		{
 			ViscaCameraPresetsConfig p;
-			if (_presetsByIndex.TryGetValue((uint)preset, out p))
+			var id = preset > 0 && _presetsByIndex.TryGetValue((uint)preset, out p) ? p.Id : preset;
+
+			cameraPreset = 0;
+			if (id < 0 || id > byte.MaxValue)
 			{
-				SendBytes(new byte[] { _address, 0x01, 0x04, 0x3F, 0x02, Convert.ToByte(p.Id), 0xFF });
+				this.LogWarning("Preset {0} is out of range", id);
+				return false;
 			}
+
+			cameraPreset = (byte)id;
+			return true;
+		}
+
+		/// <summary>
+		/// Recalls a preset, by its position in the configured list or, for a number outside the
+		/// list, by the camera's own number
+		/// </summary>
+		public void PresetSelect(int preset)
+		{
+			if (_standby == null) SendPresetRecall(preset);
+			else if (!_standby.RecallPreset(preset))
+				this.LogInformation("Preset {0} not recalled: the camera is private or off", preset);
+		}
+
+		private void SendPresetRecall(int preset)
+		{
+			byte id;
+			if (!TryGetCameraPreset(preset, out id)) return;
+
+			SendBytes(new byte[] { _address, 0x01, 0x04, 0x3F, 0x02, id, 0xFF });
 		}
 
 		public void PresetRecallRaw(int preset)
@@ -820,33 +865,34 @@ namespace ViscaCameraPlugin
 		}
 
 		/// <summary>
-		/// Recalls a camera preset using a raw VISCA preset identifier
+		/// Stores a preset, numbered as for <see cref="PresetSelect"/>
 		/// </summary>
 		/// <param name="preset"></param>
 		/// <param name="description"></param>
 		public void PresetStore(int preset, string description)
 		{
-			ViscaCameraPresetsConfig p;
-			if (_presetsByIndex.TryGetValue((uint)preset, out p))
-			{
-				SendBytes(new byte[] { _address, 0x01, 0x04, 0x3F, 0x01, Convert.ToByte(p.Id), 0xFF });
+			byte id;
+			if (!TryGetCameraPreset(preset, out id)) return;
 
-				PresetStored = true;
-				CrestronEnvironment.Sleep(500);
-				PresetStored = false;
-			}
+			SendBytes(new byte[] { _address, 0x01, 0x04, 0x3F, 0x01, id, 0xFF });
+
+			PresetStored = true;
+			CrestronEnvironment.Sleep(500);
+			PresetStored = false;
 		}
 
 		public void PrivacyOn()
 		{
-			if (_privacyOnPreset == 0) return;
-			PresetSelect((int)_privacyOnPreset);
+			this.LogInformation("Privacy on");
+			if (_standby != null) _standby.SetPrivacy(true);
+			else if (_privacyOnPreset != 0) PresetSelect((int)_privacyOnPreset);
 		}
 
 		public void PrivacyOff()
 		{
-			if (_privacyOffPreset == 0) return;
-			PresetSelect((int)_privacyOffPreset);
+			this.LogInformation("Privacy off");
+			if (_standby != null) _standby.SetPrivacy(false);
+			else if (_privacyOffPreset != 0) PresetSelect((int)_privacyOffPreset);
 		}
 	}
 }

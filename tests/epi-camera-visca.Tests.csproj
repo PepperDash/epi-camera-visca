@@ -21,6 +21,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Has no Crestron references, so it is compiled in and run rather than inspected -->
+    <Compile Include="..\src\CameraStandby.cs" Link="CameraStandby.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Ensures the plugin is built before tests run (no direct assembly reference needed) -->
     <ProjectReference Include="..\src\epi-camera-visca.4Series.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
